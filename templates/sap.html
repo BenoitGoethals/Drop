@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% block title %}SAP Kwalificatie {{ current_year + 1 }} — AirDrop OPS{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3 px-4">
+
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <div>
+      <h2 class="ops-page-title mb-0">
+        <i class="fas fa-star me-2"></i>SAP Kwalificatie {{ current_year + 1 }}
+      </h2>
+      <small class="text-muted">
+        Op basis van uitgevoerde sprongs in {{ current_year }} &mdash;
+        criteria: {{ SAP_TOTAL_MIN }} sprongs, {{ SAP_EQUIP_MIN }} met uitrusting, {{ SAP_NIGHT_MIN }} nachtsprong
+      </small>
+    </div>
+    <a href="{{ url_for('personnel_list') }}" class="btn btn-ops-secondary">
+      <i class="fas fa-id-card me-2"></i>Personeelsregister
+    </a>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card h-100" style="border:2px solid #28a745;background:#d4edda;">
+        <div class="card-body text-center py-3">
+          <div style="font-size:2.5rem;font-weight:800;color:#155724;">{{ qualified|length }}</div>
+          <div style="font-size:.75rem;font-weight:700;letter-spacing:2px;color:#155724;">
+            <i class="fas fa-star me-1"></i>GEKWALIFICEERD SAP {{ current_year + 1 }}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100" style="border:2px solid #dc3545;background:#f8d7da;">
+        <div class="card-body text-center py-3">
+          <div style="font-size:2.5rem;font-weight:800;color:#721c24;">{{ not_qualified|length }}</div>
+          <div style="font-size:.75rem;font-weight:700;letter-spacing:2px;color:#721c24;">
+            <i class="fas fa-times me-1"></i>NIET GEKWALIFICEERD
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card h-100 ops-card">
+        <div class="card-body text-center py-3">
+          <div style="font-size:2.5rem;font-weight:800;color:#2d4a1e;">
+            {{ qualified|length + not_qualified|length }}
+          </div>
+          <div style="font-size:.75rem;font-weight:700;letter-spacing:2px;color:#666;">
+            TOTAAL PERSONEEL
+          </div>
+          {% if (qualified|length + not_qualified|length) > 0 %}
+          <div class="progress mt-2" style="height:10px;">
+            <div class="progress-bar bg-success"
+                 style="width:{{ (qualified|length / (qualified|length + not_qualified|length) * 100)|int }}%">
+            </div>
+          </div>
+          <small class="text-muted">
+            {{ (qualified|length / (qualified|length + not_qualified|length) * 100)|int }}% gekwalificeerd
+          </small>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GEKWALIFICEERD -->
+  {% if qualified %}
+  <div class="card ops-card mb-4">
+    <div class="card-header py-2" style="background:#28a745;color:#fff;font-weight:700;">
+      <i class="fas fa-star me-2"></i>Gekwalificeerd SAP {{ current_year + 1 }}
+      <span class="badge bg-light text-dark ms-2">{{ qualified|length }}</span>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0" style="font-size:.83rem;">
+          <thead style="background:#d4edda;color:#155724;">
+            <tr>
+              <th class="py-2 px-3">Stamnummer</th>
+              <th>Rang</th>
+              <th>Naam</th>
+              <th>Voornaam</th>
+              <th>Eenheid</th>
+              <th class="text-center">
+                <i class="fas fa-person-falling" title="Totaal sprongs"></i>
+                <small>/{{ SAP_TOTAL_MIN }}</small>
+              </th>
+              <th class="text-center">
+                <i class="fas fa-person-military-rifle" title="Met uitrusting"></i>
+                <small>/{{ SAP_EQUIP_MIN }}</small>
+              </th>
+              <th class="text-center">
+                <i class="fas fa-moon" title="Nacht"></i>
+                <small>/{{ SAP_NIGHT_MIN }}</small>
+              </th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in qualified %}
+            {% set p = entry.person %}
+            {% set s = entry.sap %}
+            <tr>
+              <td class="px-3 font-mono fw-bold">{{ p.service_number }}</td>
+              <td><span class="badge bg-secondary">{{ p.rank or '—' }}</span></td>
+              <td class="fw-bold">
+                <a href="{{ url_for('personnel_detail', pid=p.id) }}" class="text-decoration-none text-dark">
+                  {{ p.last_name }}
+                </a>
+              </td>
+              <td>{{ p.first_name or '—' }}</td>
+              <td>{{ p.unit or '—' }}</td>
+              <td class="text-center">
+                <span class="badge bg-success">{{ s.total }}</span>
+              </td>
+              <td class="text-center">
+                <span class="badge bg-success">{{ s.with_equip }}</span>
+              </td>
+              <td class="text-center">
+                <span class="badge bg-success">{{ s.night }}</span>
+              </td>
+              <td class="text-end pe-3">
+                <a href="{{ url_for('personnel_detail', pid=p.id) }}"
+                   class="btn btn-xs btn-ops-primary" title="Sprong historiek">
+                  <i class="fas fa-list me-1"></i>Detail
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- NIET GEKWALIFICEERD -->
+  {% if not_qualified %}
+  <div class="card ops-card">
+    <div class="card-header py-2" style="background:#dc3545;color:#fff;font-weight:700;">
+      <i class="fas fa-times me-2"></i>Niet Gekwalificeerd voor SAP {{ current_year + 1 }}
+      <span class="badge bg-light text-dark ms-2">{{ not_qualified|length }}</span>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0" style="font-size:.83rem;">
+          <thead style="background:#f8d7da;color:#721c24;">
+            <tr>
+              <th class="py-2 px-3">Stamnummer</th>
+              <th>Rang</th>
+              <th>Naam</th>
+              <th>Voornaam</th>
+              <th>Eenheid</th>
+              <th class="text-center">
+                <i class="fas fa-person-falling"></i>
+                <small>/{{ SAP_TOTAL_MIN }}</small>
+              </th>
+              <th class="text-center">
+                <i class="fas fa-person-military-rifle"></i>
+                <small>/{{ SAP_EQUIP_MIN }}</small>
+              </th>
+              <th class="text-center">
+                <i class="fas fa-moon"></i>
+                <small>/{{ SAP_NIGHT_MIN }}</small>
+              </th>
+              <th>Ontbreekt</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in not_qualified %}
+            {% set p = entry.person %}
+            {% set s = entry.sap %}
+            <tr>
+              <td class="px-3 font-mono fw-bold">{{ p.service_number }}</td>
+              <td><span class="badge bg-secondary">{{ p.rank or '—' }}</span></td>
+              <td class="fw-bold">
+                <a href="{{ url_for('personnel_detail', pid=p.id) }}" class="text-decoration-none text-dark">
+                  {{ p.last_name }}
+                </a>
+              </td>
+              <td>{{ p.first_name or '—' }}</td>
+              <td>{{ p.unit or '—' }}</td>
+              <td class="text-center">
+                <span class="badge {% if s.total >= SAP_TOTAL_MIN %}bg-success{% else %}bg-danger{% endif %}">
+                  {{ s.total }}
+                </span>
+              </td>
+              <td class="text-center">
+                <span class="badge {% if s.with_equip >= SAP_EQUIP_MIN %}bg-success{% else %}bg-danger{% endif %}">
+                  {{ s.with_equip }}
+                </span>
+              </td>
+              <td class="text-center">
+                <span class="badge {% if s.night >= SAP_NIGHT_MIN %}bg-success{% else %}bg-danger{% endif %}">
+                  {{ s.night }}
+                </span>
+              </td>
+              <td style="font-size:.75rem;color:#dc3545;">
+                {% set missing = [] %}
+                {% if s.total < SAP_TOTAL_MIN %}{% set _ = missing.append('+' ~ (SAP_TOTAL_MIN - s.total) ~ ' sprong') %}{% endif %}
+                {% if s.with_equip < SAP_EQUIP_MIN %}{% set _ = missing.append('+' ~ (SAP_EQUIP_MIN - s.with_equip) ~ ' uitrusting') %}{% endif %}
+                {% if s.night < SAP_NIGHT_MIN %}{% set _ = missing.append('+' ~ (SAP_NIGHT_MIN - s.night) ~ ' nacht') %}{% endif %}
+                {{ missing | join(', ') }}
+              </td>
+              <td class="text-end pe-3">
+                <a href="{{ url_for('personnel_detail', pid=p.id) }}"
+                   class="btn btn-xs btn-ops-secondary" title="Sprong historiek">
+                  <i class="fas fa-list me-1"></i>Detail
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if not qualified and not not_qualified %}
+  <div class="ops-empty-state text-center py-5">
+    <i class="fas fa-users fa-4x mb-3 opacity-25"></i>
+    <h4 class="text-muted">Geen personeel gevonden</h4>
+    <p class="text-muted">Voeg personeelsleden toe en koppel ze aan uitgevoerde drops.</p>
+    <a href="{{ url_for('personnel_new') }}" class="btn btn-ops-primary mt-2">
+      <i class="fas fa-user-plus me-2"></i>Personeelslid Toevoegen
+    </a>
+  </div>
+  {% endif %}
+
+</div>
+
+<style>
+.btn-xs { padding: 2px 7px; font-size: .72rem; }
+.font-mono { font-family: 'Source Code Pro', monospace; }
+</style>
+{% endblock %}

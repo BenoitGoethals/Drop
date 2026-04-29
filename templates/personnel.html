@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% block title %}Personeel — AirDrop OPS{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3 px-4">
+
+  <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <div>
+      <h2 class="ops-page-title mb-0">
+        <i class="fas fa-id-card me-2"></i>Personeelsregister
+      </h2>
+      <small class="text-muted">Springers — zoekveld voor toewijzing aan laadplan</small>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('sap_overview') }}" class="btn btn-ops-secondary">
+        <i class="fas fa-star me-2"></i>SAP Overzicht
+      </a>
+      <a href="{{ url_for('personnel_new') }}" class="btn btn-ops-primary">
+        <i class="fas fa-user-plus me-2"></i>Nieuw Personeelslid
+      </a>
+    </div>
+  </div>
+
+  <!-- Search bar -->
+  <form method="get" class="mb-3">
+    <div class="input-group" style="max-width:400px;">
+      <span class="input-group-text ops-input-addon"><i class="fas fa-search"></i></span>
+      <input type="text" name="q" class="form-control ops-input"
+             placeholder="Zoeken op stamnummer, naam…" value="{{ q }}">
+      <button type="submit" class="btn btn-ops-primary">Zoeken</button>
+      {% if q %}
+      <a href="{{ url_for('personnel_list') }}" class="btn btn-ops-secondary">×</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if persons %}
+  <div class="card ops-card">
+    <div class="card-header ops-card-header py-2">
+      <i class="fas fa-users me-1"></i>{{ persons|length }} personeelslid(leden)
+      {% if q %}<small class="ms-2 opacity-75">— resultaten voor "{{ q }}"</small>{% endif %}
+      <small class="ms-3 opacity-75">SAP gebaseerd op sprongs in {{ current_year }}</small>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0" style="font-size:.82rem;">
+          <thead style="background:#2d4a1e;color:#e8f5e9;">
+            <tr>
+              <th class="py-2 px-3">Stamnummer</th>
+              <th>Rang</th>
+              <th>Naam</th>
+              <th>Voornaam</th>
+              <th>Eenheid</th>
+              <th class="text-center">Totaal<br><small style="font-size:.65rem;opacity:.8;">sprongs</small></th>
+              <th class="text-center" colspan="3" style="border-left:1px solid #5a7a3a;">
+                {{ current_year }} — SAP voortgang
+              </th>
+              <th class="text-center">SAP<br><small style="font-size:.65rem;opacity:.8;">{{ current_year + 1 }}</small></th>
+              <th style="width:90px;"></th>
+            </tr>
+            <tr style="background:#3a5c28;font-size:.72rem;">
+              <th colspan="5"></th>
+              <th class="text-center"></th>
+              <th class="text-center" style="border-left:1px solid #5a7a3a;">
+                <i class="fas fa-person-falling" title="Totaal sprongs"></i> /{{ SAP_TOTAL_MIN }}
+              </th>
+              <th class="text-center">
+                <i class="fas fa-person-military-rifle" title="Met uitrusting"></i> /{{ SAP_EQUIP_MIN }}
+              </th>
+              <th class="text-center">
+                <i class="fas fa-moon" title="Nachtsprongs"></i> /{{ SAP_NIGHT_MIN }}
+              </th>
+              <th class="text-center"></th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in persons %}
+            {% set sap_ok = p.jumps_cy >= SAP_TOTAL_MIN and p.equip_cy >= SAP_EQUIP_MIN and p.night_cy >= SAP_NIGHT_MIN %}
+            <tr>
+              <td class="px-3 font-mono fw-bold">{{ p.service_number }}</td>
+              <td><span class="badge bg-secondary">{{ p.rank or '—' }}</span></td>
+              <td class="fw-bold">
+                <a href="{{ url_for('personnel_detail', pid=p.id) }}" class="text-decoration-none text-dark">
+                  {{ p.last_name }}
+                </a>
+              </td>
+              <td>{{ p.first_name or '—' }}</td>
+              <td>{{ p.unit or '—' }}</td>
+              <td class="text-center font-mono">
+                <span class="badge bg-secondary">{{ p.total_jumps }}</span>
+              </td>
+              <td class="text-center font-mono" style="border-left:1px solid #dee2e6;">
+                <span class="badge {% if p.jumps_cy >= SAP_TOTAL_MIN %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                  {{ p.jumps_cy }}
+                </span>
+              </td>
+              <td class="text-center font-mono">
+                <span class="badge {% if p.equip_cy >= SAP_EQUIP_MIN %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                  {{ p.equip_cy }}
+                </span>
+              </td>
+              <td class="text-center font-mono">
+                <span class="badge {% if p.night_cy >= SAP_NIGHT_MIN %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                  {{ p.night_cy }}
+                </span>
+              </td>
+              <td class="text-center">
+                {% if sap_ok %}
+                <span class="badge bg-success fw-bold">
+                  <i class="fas fa-star me-1"></i>SAP
+                </span>
+                {% else %}
+                <span class="badge bg-danger">
+                  <i class="fas fa-times me-1"></i>Niet
+                </span>
+                {% endif %}
+              </td>
+              <td class="text-end pe-3">
+                <a href="{{ url_for('personnel_detail', pid=p.id) }}"
+                   class="btn btn-xs btn-ops-primary me-1" title="Sprong historiek">
+                  <i class="fas fa-list"></i>
+                </a>
+                <a href="{{ url_for('personnel_edit', pid=p.id) }}"
+                   class="btn btn-xs btn-ops-secondary me-1" title="Bewerken">
+                  <i class="fas fa-pen"></i>
+                </a>
+                <form method="post" action="{{ url_for('personnel_delete', pid=p.id) }}"
+                      class="d-inline"
+                      onsubmit="return confirm('{{ p.rank or '' }} {{ p.last_name }} verwijderen?')">
+                  <button class="btn btn-xs btn-danger" title="Verwijderen">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  {% else %}
+  <div class="ops-empty-state text-center py-5">
+    <i class="fas fa-id-card fa-4x mb-3 opacity-25"></i>
+    {% if q %}
+    <h4 class="text-muted">Geen resultaten voor "{{ q }}"</h4>
+    {% else %}
+    <h4 class="text-muted">Nog geen personeelsleden</h4>
+    <p class="text-muted">Voeg springers toe zodat u ze snel kunt toewijzen via het laadplan.</p>
+    <a href="{{ url_for('personnel_new') }}" class="btn btn-ops-primary mt-2">
+      <i class="fas fa-user-plus me-2"></i>Personeelslid Toevoegen
+    </a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<style>
+.btn-xs { padding: 2px 7px; font-size: .72rem; }
+.font-mono { font-family: 'Source Code Pro', monospace; }
+</style>
+{% endblock %}

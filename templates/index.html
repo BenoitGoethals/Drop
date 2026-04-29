@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}Missies — AirDrop OPS{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3 px-4">
+
+  <!-- Header -->
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+      <h2 class="ops-page-title mb-0">
+        <i class="fas fa-list-check me-2"></i>Missieregister
+      </h2>
+      <small class="text-muted">Belgisch Para-Commando — Luchtlandingsoperaties</small>
+    </div>
+    <a href="{{ url_for('new_flight') }}" class="btn btn-ops-primary">
+      <i class="fas fa-plus me-2"></i>Nieuwe Missie
+    </a>
+  </div>
+
+  {% if flights %}
+  <div class="row g-3">
+    {% for f in flights %}
+    <div class="col-xl-4 col-lg-6">
+      <div class="card mission-card h-100
+           {% if f.status == 'executed' %}border-success
+           {% elif f.status == 'cancelled' %}border-danger opacity-75
+           {% endif %}">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span class="mission-name">
+            <i class="fas fa-helicopter me-2 opacity-75"></i>{{ f.mission_name }}
+          </span>
+          <div class="d-flex gap-1 align-items-center">
+            {% if f.status == 'executed' %}
+            <span class="badge bg-success"><i class="fas fa-check me-1"></i>UITGEVOERD</span>
+            {% elif f.status == 'cancelled' %}
+            <span class="badge bg-danger"><i class="fas fa-ban me-1"></i>GEANNULEERD</span>
+            {% else %}
+            <span class="badge bg-secondary opacity-75">GEPLAND</span>
+            {% endif %}
+            <span class="badge bg-secondary">{{ f.aircraft }}</span>
+          </div>
+        </div>
+        <div class="card-body py-2">
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <div class="ops-info-block">
+                <div class="ops-label">DTG</div>
+                <div class="ops-value font-mono">{{ f.dtg }}</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="ops-info-block">
+                <div class="ops-label">TOT</div>
+                <div class="ops-value font-mono">{{ f.tot }}</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="ops-info-block">
+                <div class="ops-label">Unit</div>
+                <div class="ops-value">{{ f.unit or '—' }}</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="ops-info-block">
+                <div class="ops-label">DZ</div>
+                <div class="ops-value">{{ f.dz_name or '—' }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Load summary mini-bar -->
+          {% set max_j = aircraft_config.get(f.aircraft, {'max_jumpers': 116}).max_jumpers %}
+          <div class="d-flex align-items-center gap-3 mt-2 pt-2 border-top">
+            <div class="text-center">
+              <div class="load-num">{{ f.jumper_count }}</div>
+              <div class="load-lbl">SPRINGERS</div>
+            </div>
+            <div class="text-center">
+              <div class="load-num">{{ '%.0f'|format(f.total_weight) }}</div>
+              <div class="load-lbl">KG TOTAAL</div>
+            </div>
+            <div class="text-center ms-auto">
+              {% set pct = (f.jumper_count / max_j * 100)|int %}
+              <div class="progress mission-progress" title="{{ pct }}% beladen">
+                <div class="progress-bar bg-ops" style="width:{{ pct }}%"></div>
+              </div>
+              <div class="load-lbl">{{ f.jumper_count }}/{{ max_j }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="card-footer d-flex gap-2">
+          <a href="{{ url_for('flight_detail', fid=f.id) }}" class="btn btn-sm btn-ops-primary flex-fill">
+            <i class="fas fa-map me-1"></i>Laadplan
+          </a>
+          <a href="{{ url_for('manifest', fid=f.id) }}" class="btn btn-sm btn-ops-secondary"
+             title="Print Manifest" target="_blank">
+            <i class="fas fa-print"></i>
+          </a>
+          <a href="{{ url_for('edit_flight', fid=f.id) }}" class="btn btn-sm btn-ops-secondary"
+             title="Edit Mission">
+            <i class="fas fa-pen"></i>
+          </a>
+          <form method="post" action="{{ url_for('delete_flight', fid=f.id) }}"
+                onsubmit="return confirm('Delete mission {{ f.mission_name }}? All jumper data will be lost.')">
+            <button class="btn btn-sm btn-danger" title="Delete Mission">
+              <i class="fas fa-trash"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="ops-empty-state text-center py-5">
+    <i class="fas fa-parachute-box fa-4x mb-3 opacity-25"></i>
+    <h4 class="text-muted">Nog geen missies</h4>
+    <p class="text-muted">Maak uw eerste luchtlandingsmissie aan om te beginnen.</p>
+    <a href="{{ url_for('new_flight') }}" class="btn btn-ops-primary mt-2">
+      <i class="fas fa-plus me-2"></i>Missie Aanmaken
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

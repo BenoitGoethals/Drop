@@ -1,0 +1,317 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   AIRDROP OPS — Global Styles
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --ops-dark:    #1a2a0e;
+  --ops-green:   #2d4a1e;
+  --ops-mid:     #4a7a2f;
+  --ops-light:   #8bc34a;
+  --ops-pale:    #d8ecc0;
+  --ops-bg:      #f2f4ee;
+  --ops-card-bg: #ffffff;
+  --ops-border:  #c5d5aa;
+  --ops-text:    #1a2a0e;
+  --ops-mono:    'Source Code Pro', 'Courier New', monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--ops-bg);
+  color: var(--ops-text);
+  font-family: 'Oswald', 'Segoe UI', sans-serif;
+}
+
+.font-mono { font-family: var(--ops-mono) !important; }
+
+/* ── Navbar ─────────────────────────────────────────────────────────────── */
+.ops-navbar {
+  background: var(--ops-dark) !important;
+  border-bottom: 3px solid var(--ops-mid);
+  padding: .5rem 1rem;
+  box-shadow: 0 2px 12px rgba(0,0,0,.4);
+}
+.ops-navbar .navbar-brand {
+  font-family: 'Oswald', sans-serif;
+  font-size: 1.25rem;
+  letter-spacing: 3px;
+  color: var(--ops-pale) !important;
+  text-transform: uppercase;
+}
+.ops-navbar .nav-link {
+  color: #a8c87a !important;
+  font-size: .88rem;
+  letter-spacing: 1px;
+  transition: color .15s;
+}
+.ops-navbar .nav-link.active,
+.ops-navbar .nav-link:hover { color: #fff !important; }
+.ops-nav-text {
+  color: #567a32 !important;
+  font-size: .72rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+/* ── Main / Footer ──────────────────────────────────────────────────────── */
+.ops-main { min-height: calc(100vh - 120px); }
+.ops-footer {
+  background: var(--ops-dark);
+  color: #567a32;
+  font-size: .65rem;
+  letter-spacing: 2px;
+}
+
+/* ── Typography ─────────────────────────────────────────────────────────── */
+.ops-page-title {
+  font-family: 'Oswald', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--ops-green);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+.btn-ops-primary {
+  background: var(--ops-green);
+  border: 2px solid var(--ops-green);
+  color: #fff;
+  font-family: 'Oswald', sans-serif;
+  letter-spacing: 1px;
+  font-size: .88rem;
+  transition: background .15s, border-color .15s;
+}
+.btn-ops-primary:hover {
+  background: var(--ops-mid);
+  border-color: var(--ops-mid);
+  color: #fff;
+}
+.btn-ops-secondary {
+  background: transparent;
+  border: 2px solid var(--ops-border);
+  color: var(--ops-green);
+  font-family: 'Oswald', sans-serif;
+  letter-spacing: 1px;
+  font-size: .88rem;
+  transition: all .15s;
+}
+.btn-ops-secondary:hover {
+  background: var(--ops-pale);
+  border-color: var(--ops-mid);
+  color: var(--ops-dark);
+}
+.bg-ops { background: var(--ops-mid) !important; }
+
+/* ── Cards ──────────────────────────────────────────────────────────────── */
+.ops-card {
+  border: 2px solid var(--ops-border);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.08);
+}
+.ops-card-header {
+  background: var(--ops-dark);
+  color: var(--ops-pale);
+  font-family: 'Oswald', sans-serif;
+  font-size: .88rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--ops-mid);
+  padding: .5rem 1rem;
+}
+
+/* ── Mission Cards (index page) ─────────────────────────────────────────── */
+.mission-card {
+  border: 2px solid var(--ops-border);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  transition: box-shadow .2s, border-color .2s;
+}
+.mission-card:hover {
+  box-shadow: 0 6px 20px rgba(45,74,30,.18);
+  border-color: var(--ops-mid);
+}
+.mission-card .card-header {
+  background: var(--ops-dark);
+  color: var(--ops-pale);
+  border-bottom: 2px solid var(--ops-mid);
+  padding: .5rem .75rem;
+}
+.mission-card .card-footer {
+  background: var(--ops-bg);
+  border-top: 1px solid var(--ops-border);
+  padding: .5rem .75rem;
+}
+.mission-name {
+  font-family: 'Oswald', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.mission-progress {
+  height: 6px;
+  width: 80px;
+  background: #dde8cc;
+}
+.load-num {
+  font-family: var(--ops-mono);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--ops-green);
+  line-height: 1;
+}
+.load-lbl {
+  font-size: .6rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #888;
+  text-transform: uppercase;
+}
+
+/* ── Info blocks ────────────────────────────────────────────────────────── */
+.ops-info-block {
+  background: var(--ops-bg);
+  border: 1px solid var(--ops-border);
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+.ops-label {
+  font-size: .6rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #888;
+  line-height: 1.2;
+}
+.ops-value {
+  font-size: .88rem;
+  font-weight: 700;
+  color: var(--ops-dark);
+}
+
+/* ── Forms ──────────────────────────────────────────────────────────────── */
+.ops-label-form {
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--ops-green);
+}
+.ops-input {
+  border: 2px solid var(--ops-border);
+  font-family: inherit;
+  font-size: .88rem;
+  transition: border-color .15s, box-shadow .15s;
+}
+.ops-input:focus {
+  border-color: var(--ops-mid);
+  box-shadow: 0 0 0 3px rgba(74,122,47,.15);
+}
+.ops-input-addon {
+  background: var(--ops-dark);
+  color: var(--ops-pale);
+  border-color: var(--ops-dark);
+  font-size: .78rem;
+  letter-spacing: 1px;
+}
+.ops-hint { color: var(--ops-mid); cursor: help; }
+
+/* ── Mini info rows (sidebar) ───────────────────────────────────────────── */
+.ops-mini-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 0;
+  border-bottom: 1px dotted var(--ops-border);
+}
+.ops-mini-row:last-child { border-bottom: none; }
+.ops-mini-label {
+  font-size: .65rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #888;
+}
+.ops-mini-value {
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--ops-dark);
+}
+
+/* ── Roster list ────────────────────────────────────────────────────────── */
+.roster-stick-block { border-bottom: 2px solid var(--ops-border); }
+.roster-stick-block:last-child { border-bottom: none; }
+.roster-stick-header {
+  display: flex;
+  align-items: center;
+  background: var(--ops-green);
+  color: #fff;
+  font-family: 'Oswald', sans-serif;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  padding: 4px 10px;
+}
+.roster-row {
+  display: flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-bottom: 1px solid #eef2e8;
+  font-size: .72rem;
+  gap: 4px;
+}
+.roster-row:hover { background: var(--ops-pale); }
+.roster-pos {
+  font-family: var(--ops-mono);
+  font-size: .68rem;
+  color: #888;
+  min-width: 18px;
+}
+.roster-rank {
+  font-weight: 600;
+  min-width: 28px;
+  color: var(--ops-green);
+}
+.roster-name { flex: 1; font-weight: 600; }
+.roster-empty {
+  padding: 6px 10px;
+  font-size: .68rem;
+  font-style: italic;
+  color: #bbb;
+}
+.btn-roster-del {
+  background: none;
+  border: none;
+  color: #c0392b;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+  opacity: .5;
+  transition: opacity .15s;
+  flex-shrink: 0;
+}
+.btn-roster-del:hover { opacity: 1; }
+
+/* ── Modal ──────────────────────────────────────────────────────────────── */
+.ops-modal { border: 2px solid var(--ops-green); border-radius: 8px; }
+.ops-modal-header {
+  background: var(--ops-dark);
+  color: var(--ops-pale);
+  border-bottom: 2px solid var(--ops-mid);
+}
+.ops-modal-header .btn-close-white { filter: invert(1) grayscale(100%) brightness(200%); }
+.ops-modal-footer {
+  background: var(--ops-bg);
+  border-top: 2px solid var(--ops-border);
+}
+
+/* ── Empty state ────────────────────────────────────────────────────────── */
+.ops-empty-state { color: #888; }
+
+/* ── Scrollbar ──────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--ops-bg); }
+::-webkit-scrollbar-thumb { background: var(--ops-mid); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--ops-green); }

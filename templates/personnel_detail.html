@@ -1,0 +1,263 @@
+{% extends 'base.html' %}
+{% block title %}{{ person.rank or '' }} {{ person.last_name }} — Sprong Historiek{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3 px-4">
+
+  <!-- Header -->
+  <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+    <a href="{{ url_for('personnel_list') }}" class="btn btn-sm btn-ops-secondary">
+      <i class="fas fa-arrow-left"></i>
+    </a>
+    <div class="flex-fill">
+      <h2 class="ops-page-title mb-0">
+        <i class="fas fa-person-falling me-2"></i>
+        {{ person.rank or '' }} {{ person.last_name }}{% if person.first_name %}, {{ person.first_name }}{% endif %}
+      </h2>
+      <small class="text-muted font-mono">
+        {{ person.service_number }}
+        {% if person.unit %}&bull; {{ person.unit }}{% endif %}
+      </small>
+    </div>
+    <a href="{{ url_for('personnel_edit', pid=person.id) }}" class="btn btn-sm btn-ops-secondary">
+      <i class="fas fa-pen me-1"></i>Bewerken
+    </a>
+  </div>
+
+  <div class="row g-3 mb-4">
+
+    <!-- SAP STATUS KAART — huidig jaar -->
+    <div class="col-lg-4">
+      <div class="card ops-card h-100">
+        <div class="card-header ops-card-header">
+          <i class="fas fa-star me-2"></i>SAP Kwalificatie {{ current_year + 1 }}
+          <small class="ms-1 opacity-75">(op basis van {{ current_year }})</small>
+        </div>
+        <div class="card-body">
+
+          {% if current_sap.qualified %}
+          <div class="text-center mb-3 p-3 rounded"
+               style="background:#d4edda;border:2px solid #28a745;">
+            <i class="fas fa-star fa-2x text-success mb-2"></i>
+            <div class="fw-bold text-success" style="font-size:1.1rem;">GEKWALIFICEERD SAP</div>
+            <div class="text-muted" style="font-size:.8rem;">voor {{ current_year + 1 }}</div>
+          </div>
+          {% else %}
+          <div class="text-center mb-3 p-3 rounded"
+               style="background:#f8d7da;border:2px solid #dc3545;">
+            <i class="fas fa-times-circle fa-2x text-danger mb-2"></i>
+            <div class="fw-bold text-danger" style="font-size:1.1rem;">NIET GEKWALIFICEERD</div>
+            <div class="text-muted" style="font-size:.8rem;">criteria voor {{ current_year + 1 }} nog niet bereikt</div>
+          </div>
+          {% endif %}
+
+          <!-- Progress criteria -->
+          <div class="mb-3">
+            {% set items = [
+              ('Totaal sprongs', current_sap.total, SAP_TOTAL_MIN, 'fas fa-person-falling', 'bg-primary'),
+              ('Met uitrusting', current_sap.with_equip, SAP_EQUIP_MIN, 'fas fa-person-military-rifle', 'bg-warning'),
+              ('Nacht sprongs', current_sap.night, SAP_NIGHT_MIN, 'fas fa-moon', 'bg-dark'),
+            ] %}
+            {% for label, val, req, icon, color in items %}
+            <div class="mb-2">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <small class="fw-bold">
+                  <i class="{{ icon }} me-1"></i>{{ label }}
+                </small>
+                <small class="font-mono {% if val >= req %}text-success fw-bold{% else %}text-danger{% endif %}">
+                  {{ val }} / {{ req }}
+                  {% if val >= req %}<i class="fas fa-check ms-1"></i>{% endif %}
+                </small>
+              </div>
+              <div class="progress" style="height:8px;">
+                <div class="progress-bar {{ color }}"
+                     style="width:{{ [val / req * 100, 100]|min|int }}%"></div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <div style="font-size:.72rem;color:#888;">
+            <i class="fas fa-circle-info me-1"></i>
+            Criteria: {{ SAP_TOTAL_MIN }} sprongs, {{ SAP_EQUIP_MIN }} met uitrusting, {{ SAP_NIGHT_MIN }} nacht
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATISTIEKEN PER JAAR -->
+    <div class="col-lg-8">
+      <div class="card ops-card h-100">
+        <div class="card-header ops-card-header">
+          <i class="fas fa-chart-bar me-2"></i>Jaarlijkse SAP Statistieken
+        </div>
+        <div class="card-body p-0">
+          {% if years_sorted %}
+          <div class="table-responsive">
+            <table class="table table-hover mb-0" style="font-size:.83rem;">
+              <thead style="background:#2d4a1e;color:#e8f5e9;">
+                <tr>
+                  <th class="py-2 px-3">Jaar</th>
+                  <th class="text-center">Totaal<br><small style="font-size:.65rem;opacity:.8;">sprongs</small></th>
+                  <th class="text-center">
+                    <i class="fas fa-person-military-rifle" title="Met uitrusting"></i><br>
+                    <small style="font-size:.65rem;opacity:.8;">uitrusting</small>
+                  </th>
+                  <th class="text-center">
+                    <i class="fas fa-moon" title="Nacht"></i><br>
+                    <small style="font-size:.65rem;opacity:.8;">nacht</small>
+                  </th>
+                  <th class="text-center">SAP voor</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for yr in years_sorted %}
+                {% set s = year_stats[yr] %}
+                <tr {% if yr == current_year %}style="background:#f0f8e8;"{% endif %}>
+                  <td class="px-3 fw-bold font-mono">
+                    {{ yr }}
+                    {% if yr == current_year %}
+                    <span class="badge bg-info text-dark ms-1" style="font-size:.6rem;">huidig</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-center">
+                    <span class="badge {% if s.total >= SAP_TOTAL_MIN %}bg-success{% else %}bg-secondary{% endif %}">
+                      {{ s.total }}
+                    </span>
+                  </td>
+                  <td class="text-center">
+                    <span class="badge {% if s.with_equip >= SAP_EQUIP_MIN %}bg-success{% else %}bg-secondary{% endif %}">
+                      {{ s.with_equip }}
+                    </span>
+                  </td>
+                  <td class="text-center">
+                    <span class="badge {% if s.night >= SAP_NIGHT_MIN %}bg-success{% else %}bg-secondary{% endif %}">
+                      {{ s.night }}
+                    </span>
+                  </td>
+                  <td class="text-center">
+                    {% if s.qualified %}
+                    <span class="badge bg-success fw-bold">
+                      <i class="fas fa-star me-1"></i>{{ yr + 1 }}
+                    </span>
+                    {% else %}
+                    <span class="text-muted" style="font-size:.75rem;">—</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="text-center py-4 text-muted">
+            <i class="fas fa-person-falling fa-2x mb-2 opacity-25"></i>
+            <div>Nog geen uitgevoerde sprongs geregistreerd</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VOLLEDIGE SPRONG HISTORIEK -->
+  <div class="card ops-card">
+    <div class="card-header ops-card-header">
+      <i class="fas fa-list me-2"></i>Volledige Sprong Historiek
+      <span class="badge bg-secondary ms-2">{{ jumps|length }} sprong(s)</span>
+    </div>
+    <div class="card-body p-0">
+      {% if jumps %}
+
+      {% for yr in years_sorted %}
+      {% set yr_jumps = by_year[yr] %}
+      {% set s = year_stats[yr] %}
+      <div class="p-2 px-3 d-flex align-items-center gap-2"
+           style="background:#f0f4ec;border-bottom:2px solid #2d4a1e;font-size:.8rem;">
+        <span class="fw-bold font-mono" style="color:#2d4a1e;">{{ yr }}</span>
+        <span class="badge bg-secondary">{{ yr_jumps|length }} sprong(s)</span>
+        <span class="badge {% if s.with_equip >= SAP_EQUIP_MIN %}bg-success{% else %}bg-secondary{% endif %}">
+          <i class="fas fa-person-military-rifle me-1"></i>{{ s.with_equip }} uitrusting
+        </span>
+        <span class="badge {% if s.night >= SAP_NIGHT_MIN %}bg-dark{% else %}bg-secondary{% endif %}">
+          <i class="fas fa-moon me-1"></i>{{ s.night }} nacht
+        </span>
+        {% if s.qualified %}
+        <span class="badge bg-success ms-auto">
+          <i class="fas fa-star me-1"></i>SAP {{ yr + 1 }}
+        </span>
+        {% else %}
+        <span class="ms-auto text-muted" style="font-size:.72rem;">Niet gekwalificeerd voor {{ yr + 1 }}</span>
+        {% endif %}
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover mb-0" style="font-size:.8rem;">
+          <thead style="background:#3a5c28;color:#e8f5e9;font-size:.72rem;">
+            <tr>
+              <th class="py-1 px-3">DTG</th>
+              <th>Missie</th>
+              <th>Type</th>
+              <th>DZ</th>
+              <th>Vliegtuig</th>
+              <th class="text-center">Stick / Pos</th>
+              <th class="text-center">Uitrusting</th>
+              <th class="text-center">SM</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for j in yr_jumps %}
+            <tr>
+              <td class="px-3 font-mono">{{ j.dtg }}</td>
+              <td>
+                <a href="{{ url_for('flight_detail', fid=j.flight_id) }}"
+                   class="text-decoration-none fw-bold">{{ j.mission_name }}</a>
+              </td>
+              <td>
+                <span class="badge {{ jump_type_badge.get(j.jump_type, 'bg-secondary') }}"
+                      style="font-size:.65rem;">
+                  {{ jump_type_label.get(j.jump_type, j.jump_type) }}
+                </span>
+              </td>
+              <td>{{ j.dz_name or '—' }}</td>
+              <td>{{ j.aircraft }}</td>
+              <td class="text-center font-mono">{{ j.stick }} / {{ j.position }}</td>
+              <td class="text-center">
+                {% if j.with_equipment %}
+                <span class="badge bg-warning text-dark">
+                  <i class="fas fa-person-military-rifle"></i> Ja
+                </span>
+                {% else %}
+                <span class="badge bg-secondary">Nee</span>
+                {% endif %}
+              </td>
+              <td class="text-center">
+                {% if j.is_jumpmaster %}
+                <span class="badge bg-warning text-dark">SM</span>
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endfor %}
+
+      {% else %}
+      <div class="text-center py-5 text-muted">
+        <i class="fas fa-person-falling fa-3x mb-3 opacity-25"></i>
+        <h5>Nog geen uitgevoerde sprongs</h5>
+        <p style="font-size:.85rem;">
+          Voeg deze springer toe aan een laadplan en registreer de drop als uitgevoerd.
+        </p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+<style>
+.font-mono { font-family: 'Source Code Pro', monospace; }
+</style>
+{% endblock %}

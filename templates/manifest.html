@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <title>Laadmanifest — {{ flight.mission_name }}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Source+Code+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Source Code Pro', monospace; font-size: 11px; background: #fff; color: #000; }
+    .manifest-wrapper { max-width: 950px; margin: 0 auto; padding: 20px; }
+
+    /* Belgian tri-color bar */
+    .bel-bar { display: flex; height: 6px; margin-bottom: 10px; border-radius: 2px; overflow: hidden; }
+    .bel-bar div { flex: 1; }
+    .bel-bar .b1 { background: #000; }
+    .bel-bar .b2 { background: #F9DB00; }
+    .bel-bar .b3 { background: #EF3340; }
+
+    .doc-header { border: 3px solid #000; padding: 10px 16px; margin-bottom: 14px; }
+    .doc-title { font-family: 'Special Elite', serif; font-size: 19px; font-weight: 700;
+                 text-align: center; letter-spacing: 2px; text-transform: uppercase; }
+    .doc-subtitle { text-align: center; font-size: 9px; letter-spacing: 2px; margin-top: 3px; color: #444; }
+    .doc-org { text-align: center; font-size: 10px; font-weight: 700; letter-spacing: 1px;
+               color: #1a3a5c; margin-top: 2px; }
+
+    .field-row { display: flex; flex-wrap: wrap; border-bottom: 1px solid #000; }
+    .field-block { flex: 1; min-width: 110px; padding: 3px 8px; border-right: 1px solid #000; }
+    .field-block:last-child { border-right: none; }
+    .field-label { font-size: 7.5px; text-transform: uppercase; letter-spacing: 1px; color: #555; }
+    .field-value { font-size: 12px; font-weight: 700; margin-top: 1px; }
+
+    .stick-section { margin-bottom: 12px; }
+    .stick-title { background: #1a1a1a; color: #fff; padding: 3px 10px;
+                   font-size: 11px; font-weight: 700; letter-spacing: 2px; }
+    table { width: 100%; border-collapse: collapse; font-size: 10px; }
+    th { background: #2d4a1e; color: #fff; padding: 4px 5px; text-align: left;
+         font-size: 8.5px; letter-spacing: 1px; text-transform: uppercase; }
+    td { padding: 2.5px 5px; border-bottom: 1px solid #ddd; vertical-align: middle; }
+    tr:nth-child(even) td { background: #f5f7f2; }
+    .jm-row td { background: #1a3a5c !important; color: #fff; font-weight: 700; }
+    .num { text-align: right; }
+    .sub-row td { background: #e0e8d0 !important; font-weight: 700; font-size: 9px; }
+
+    .summary-box { border: 2px solid #2d4a1e; padding: 10px 14px; }
+    .sum-title { font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+                 border-bottom: 1px solid #000; padding-bottom: 3px; margin-bottom: 6px; color: #2d4a1e; }
+    .sum-row { display: flex; justify-content: space-between; padding: 1.5px 0; }
+    .sum-label { font-size: 9.5px; }
+    .sum-value { font-weight: 700; font-size: 11px; }
+
+    .sig-block { border: 1px solid #aaa; padding: 6px 10px; min-height: 55px; }
+    .sig-label { font-size: 7.5px; letter-spacing: 1px; color: #555; text-transform: uppercase; }
+    .sig-line { border-bottom: 1px solid #000; margin-top: 28px; }
+
+    .badge-sm { display: inline-block; background: #e8b400; color: #000;
+                padding: 0 3px; font-size: 7.5px; font-weight: 900; border-radius: 2px; }
+    .no-print { margin-bottom: 14px; }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { font-size: 10px; }
+      .manifest-wrapper { padding: 8px; }
+      @page { margin: 1.5cm; }
+    }
+  </style>
+</head>
+<body>
+<div class="manifest-wrapper">
+
+  <!-- Buttons -->
+  <div class="no-print d-flex gap-2 mb-3">
+    <button onclick="window.print()" class="btn btn-dark btn-sm">
+      &#128438; Afdrukken / PDF opslaan
+    </button>
+    <a href="{{ url_for('flight_detail', fid=flight.id) }}" class="btn btn-outline-secondary btn-sm">
+      &#8592; Terug naar Laadplan
+    </a>
+  </div>
+
+  <!-- Belgian tri-color -->
+  <div class="bel-bar"><div class="b1"></div><div class="b2"></div><div class="b3"></div></div>
+
+  <!-- Header -->
+  <div class="doc-header">
+    <div class="doc-org">DEFENSIE — BELGISCHE LANDCOMPONENT / COMPOSANTE TERRE BELGE</div>
+    <div class="doc-title">Laadmanifest Luchtlandingsoperatie</div>
+    <div class="doc-subtitle">
+      MANIFESTE DE CHARGEMENT — OPÉRATION AÉROPORTÉE &nbsp;|&nbsp;
+      UITSLUITEND VOOR OPLEIDINGSDOELEINDEN / À DES FINS DE FORMATION UNIQUEMENT
+    </div>
+  </div>
+
+  <!-- Mission fields -->
+  <div style="border: 2px solid #000; margin-bottom: 14px;">
+    <div class="field-row" style="border-bottom:2px solid #000;">
+      <div class="field-block" style="flex:2;">
+        <div class="field-label">Missienaam / Nom de mission</div>
+        <div class="field-value">{{ flight.mission_name }}</div>
+      </div>
+      <div class="field-block">
+        <div class="field-label">Vliegtuig / Aéronef</div>
+        <div class="field-value">{{ flight.aircraft }}</div>
+      </div>
+      <div class="field-block">
+        <div class="field-label">Eenheid / Unité</div>
+        <div class="field-value">{{ flight.unit or '—' }}</div>
+      </div>
+    </div>
+    <div class="field-row" style="border-bottom:2px solid #000;">
+      <div class="field-block">
+        <div class="field-label">DTG (Datum-Tijd-Groep)</div>
+        <div class="field-value" style="font-size:14px;letter-spacing:2px;">{{ flight.dtg }}</div>
+      </div>
+      <div class="field-block">
+        <div class="field-label">TOT (Tijd boven Doel)</div>
+        <div class="field-value" style="font-size:14px;letter-spacing:2px;">{{ flight.tot }}</div>
+      </div>
+      <div class="field-block">
+        <div class="field-label">Droppingszone (DZ)</div>
+        <div class="field-value">{{ flight.dz_name or '—' }}</div>
+      </div>
+      <div class="field-block">
+        <div class="field-label">Hoogte / Altitude (ft AGL)</div>
+        <div class="field-value">{{ flight.altitude or '—' }}</div>
+      </div>
+    </div>
+    {% if flight.notes %}
+    <div class="field-row">
+      <div class="field-block" style="flex:1;">
+        <div class="field-label">Opmerkingen / Observations</div>
+        <div class="field-value" style="font-size:10px;font-weight:400;">{{ flight.notes }}</div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Per-stick tables -->
+  {% for stick in sticks %}
+  {% set jumpers = sticks_data[stick] %}
+  <div class="stick-section">
+    <div class="stick-title">
+      STICK: {{ stick }}
+      {% if stick in ['P-OB','S-OB'] %}&mdash; BUITENSTE / OUTBOARD{% else %}&mdash; BINNENSTE / INBOARD{% endif %}
+      &mdash;
+      {% if stick.startswith('P') %}POORT / PORT{% else %}STUURBOORD / STARBOARD{% endif %}
+      &mdash; {{ jumpers|length }} / {{ max_pos }} springers
+    </div>
+    {% if jumpers %}
+    <table>
+      <thead>
+        <tr>
+          <th class="num" style="width:35px;">POS</th>
+          <th style="width:50px;">RANG</th>
+          <th>NAAM</th>
+          <th>VOORNAAM</th>
+          <th style="width:85px;">STAMNR/MATRICULE</th>
+          <th class="num" style="width:60px;">LICHAAM (kg)</th>
+          <th class="num" style="width:60px;">UITRUST. (kg)</th>
+          <th class="num" style="width:60px;">TOTAAL (kg)</th>
+          <th style="width:55px;">OPM.</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for j in jumpers %}
+        <tr {% if j.is_jumpmaster %}class="jm-row"{% endif %}>
+          <td class="num">{{ j.position }}</td>
+          <td>{{ j.rank or '' }}</td>
+          <td>
+            {{ j.last_name }}
+            {% if j.is_jumpmaster %}<span class="badge-sm">SM</span>{% endif %}
+          </td>
+          <td>{{ j.first_name or '' }}</td>
+          <td class="num" style="font-family:monospace;">{{ j.service_number or '' }}</td>
+          <td class="num">{{ '%.1f'|format(j.body_weight) if j.body_weight else '' }}</td>
+          <td class="num">{{ '%.1f'|format(j.equipment_weight) if j.equipment_weight else '' }}</td>
+          <td class="num">
+            {% if j.body_weight or j.equipment_weight %}
+            {{ '%.1f'|format((j.body_weight or 0)+(j.equipment_weight or 0)) }}
+            {% endif %}
+          </td>
+          <td>{{ j.notes or '' }}</td>
+        </tr>
+        {% endfor %}
+        <!-- Subtotals -->
+        {% set ns = namespace(bw=0, ew=0, tw=0) %}
+        {% for j in jumpers %}
+          {% set ns.bw = ns.bw + (j.body_weight or 0) %}
+          {% set ns.ew = ns.ew + (j.equipment_weight or 0) %}
+          {% set ns.tw = ns.tw + (j.body_weight or 0) + (j.equipment_weight or 0) %}
+        {% endfor %}
+        <tr class="sub-row">
+          <td colspan="5" style="text-align:right;padding-right:6px;">SUBTOTAAL STICK</td>
+          <td class="num">{{ '%.1f'|format(ns.bw) if ns.bw > 0 else '' }}</td>
+          <td class="num">{{ '%.1f'|format(ns.ew) if ns.ew > 0 else '' }}</td>
+          <td class="num">{{ '%.1f'|format(ns.tw) if ns.tw > 0 else '' }}</td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+    {% else %}
+    <div style="padding:6px 12px;font-style:italic;color:#888;border:1px solid #ccc;">
+      Geen springers toegewezen aan deze stick.
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <!-- Summary + signatures -->
+  <div class="row g-3 mt-1">
+    <div class="col-md-4">
+      <div class="summary-box">
+        <div class="sum-title">Lading Samenvatting / Récapitulatif</div>
+        <div class="sum-row"><span class="sum-label">Aantal sticks</span><span class="sum-value">4</span></div>
+        <div class="sum-row"><span class="sum-label">Totaal springers</span><span class="sum-value">{{ total_jumpers }} / {{ max_jumpers }}</span></div>
+        <div class="sum-row"><span class="sum-label">Totaal brutogewicht</span><span class="sum-value">{{ '%.1f'|format(total_weight) }} kg</span></div>
+        <div class="sum-row"><span class="sum-label">Springdeuren</span>
+          <span class="sum-value">2{% if has_ramp %} + laadklep{% endif %}</span></div>
+        <div class="sum-row"><span class="sum-label">Max cap. {{ flight.aircraft }}</span><span class="sum-value">{{ max_jumpers }}</span></div>
+        <div style="border-top:1px solid #aaa;margin:5px 0;"></div>
+        {% for stick in sticks %}
+        <div class="sum-row">
+          <span class="sum-label">{{ stick }}</span>
+          <span class="sum-value">{{ sticks_data[stick]|length }}/{{ max_pos }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="col-md-8">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="sig-block">
+          <div class="sig-label">Sprungmeester / Maître-Sauteur (SM)</div>
+          <div class="sig-line"></div>
+          <div style="font-size:8px;margin-top:2px;">Handtekening / Rang / Naam</div>
+        </div>
+        <div class="sig-block">
+          <div class="sig-label">Goedgekeurd door / Approuvé par (S3/OIC)</div>
+          <div class="sig-line"></div>
+          <div style="font-size:8px;margin-top:2px;">Handtekening / Rang / Naam</div>
+        </div>
+        <div class="sig-block">
+          <div class="sig-label">Vliegtuigcommandant / Commandant Aéronef</div>
+          <div class="sig-line"></div>
+          <div style="font-size:8px;margin-top:2px;">Handtekening / Rang / Naam</div>
+        </div>
+        <div class="sig-block">
+          <div class="sig-label">Datum / Tijdstip ondertekening — DTG</div>
+          <div class="sig-line"></div>
+          <div style="font-size:8px;margin-top:2px;">DTG formaat: DDHHMMZMAAAJJ</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Belgian tri-color footer -->
+  <div class="bel-bar mt-3"><div class="b1"></div><div class="b2"></div><div class="b3"></div></div>
+  <div style="font-size:8px;color:#555;text-align:center;letter-spacing:1px;">
+    CLASSIFICATIE: NIET-GERUBRICEERD &bull; UITSLUITEND VOOR OPLEIDINGSDOELEINDEN &bull;
+    NIET GEBRUIKEN VOOR OPERATIONELE PLANNING ZONDER VERIFICATIE
+  </div>
+</div>
+</body>
+</html>

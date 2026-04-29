@@ -1,0 +1,672 @@
+{% extends 'base.html' %}
+{% block title %}{{ flight.mission_name }} — Load Plan{% endblock %}
+
+{% block head %}
+{% set seat_h = 34 if max_pos <= 15 else (28 if max_pos <= 20 else 24) %}
+<style>
+/* ── Aircraft Floor Plan ─────────────────────────────── */
+.aircraft-wrapper {
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 78vh;
+  padding: 10px 4px;
+  scrollbar-width: thin;
+}
+.aircraft-fp {
+  position: relative;
+  background: #fff;
+  border: 3px solid #2d4a1e;
+  border-radius: {% if flight.aircraft == 'A-400M' %}18px 18px 4px 4px{% else %}60px 60px 8px 8px{% endif %};
+  box-shadow: 0 0 0 5px #d8e8c8, 0 0 0 8px #2d4a1e, 0 8px 30px rgba(0,0,0,0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: fit-content;
+  min-width: 370px;
+}
+.fp-nose-label {
+  background: #2d4a1e;
+  color: #e8f5e9;
+  width: 100%;
+  text-align: center;
+  padding: 6px 20px;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  border-radius: {% if flight.aircraft == 'A-400M' %}15px 15px 0 0{% else %}56px 56px 0 0{% endif %};
+}
+.fp-body-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 8px 6px;
+  width: 100%;
+}
+.fp-side-label {
+  writing-mode: vertical-rl;
+  font-size: .52rem;
+  font-weight: 700;
+  color: #5a7a3a;
+  text-align: center;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  padding: 4px;
+  flex-shrink: 0;
+  align-self: center;
+}
+.fp-side-label.left { transform: rotate(180deg); }
+.fp-sticks { display: flex; gap: 4px; align-items: flex-start; }
+.fp-port, .fp-stbd { display: flex; gap: 4px; }
+.fp-divider-center {
+  width: 6px;
+  background: linear-gradient(#2d4a1e, #2d4a1e) center/2px 100% no-repeat;
+  flex-shrink: 0;
+  align-self: stretch;
+  margin: 0 2px;
+}
+.fp-stick-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: {{ 72 if seat_h >= 30 else 64 }}px;
+}
+.fp-col-header {
+  text-align: center;
+  font-size: .65rem;
+  font-weight: 700;
+  color: #2d4a1e;
+  border-bottom: 2px solid #2d4a1e;
+  padding: 3px 0 4px;
+  letter-spacing: 1px;
+}
+.fp-seat {
+  width: {{ 72 if seat_h >= 30 else 64 }}px;
+  height: {{ seat_h }}px;
+  border: 1.5px solid #bbb;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform .12s, box-shadow .12s;
+  font-size: .56rem;
+  text-align: center;
+  overflow: hidden;
+  padding: 1px 2px;
+  position: relative;
+  user-select: none;
+}
+.fp-seat:hover {
+  transform: scale(1.07);
+  box-shadow: 0 2px 10px rgba(0,0,0,.35);
+  z-index: 20;
+}
+.fp-seat.empty { background: #f0f4ec; color: #bbb; border-color: #cdd8c2; }
+.fp-seat.empty:hover { border-color: #5a7a3a; color: #5a7a3a; }
+.fp-seat.outboard { background: #cce5ff; color: #00306a; border-color: #99caff; }
+.fp-seat.inboard  { background: #d4edda; color: #155724; border-color: #a3d6ae; }
+.fp-seat.jm-seat  { background: #1a3a5c; color: #fff;    border-color: #0d2137; }
+.fp-seat.jm-seat:hover { box-shadow: 0 2px 10px rgba(26,58,92,.6); }
+.seat-rank {
+  font-size: .5rem; opacity: .85; line-height: 1;
+  {% if seat_h < 28 %}display:none;{% endif %}
+}
+.seat-name {
+  font-weight: 700;
+  font-size: {{ '.62rem' if seat_h >= 28 else '.56rem' }};
+  line-height: 1.1;
+  max-width: {{ 68 if seat_h >= 30 else 60 }}px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jm-badge {
+  position: absolute; top: 1px; right: 2px;
+  font-size: .42rem; font-weight: 900;
+  background: #e8b400; color: #000;
+  padding: 0 2px; border-radius: 2px; line-height: 1.4;
+}
+.seat-pos-num { font-size: .68rem; font-weight: 600; color: #aaa; }
+.fp-row-markers {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 29px;
+}
+.fp-row-marker {
+  font-size: .55rem; font-weight: 700; color: #5a7a3a;
+  height: {{ seat_h }}px;
+  display: flex; align-items: center; justify-content: flex-end;
+  width: 18px; flex-shrink: 0; padding: 0 3px;
+}
+.fp-door-row {
+  display: flex; width: 100%;
+  align-items: center; justify-content: space-between;
+  padding: 6px 14px 4px; gap: 4px;
+}
+.fp-door {
+  background: #b0c8e0; border: 2px solid #4a7aaa;
+  border-radius: 4px; padding: 4px 8px;
+  font-size: .58rem; font-weight: 700; color: #1a3a5c; letter-spacing: 1px;
+}
+.fp-door.ramp {
+  background: #ffe0b2; border-color: #e65100;
+  color: #bf360c;
+}
+.fp-ramp-label {
+  background: #2d4a1e; color: #e8f5e9; width: 100%;
+  text-align: center; padding: 5px 20px;
+  font-size: .68rem; font-weight: 700; letter-spacing: 3px;
+  border-radius: 0 0 3px 3px;
+}
+.fp-anchor-cable { width: 100%; height: 0; border-top: 2px dashed #8aaa68; opacity: .4; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3 px-3">
+
+  <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+    <a href="{{ url_for('index') }}" class="btn btn-sm btn-ops-secondary">
+      <i class="fas fa-arrow-left"></i>
+    </a>
+    <div class="flex-fill">
+      <h2 class="ops-page-title mb-0">
+        <i class="fas fa-map me-2"></i>{{ flight.mission_name }}
+        <span class="badge {{ jt_badge }} ms-2" style="font-size:.65rem;vertical-align:middle;">
+          {{ jt_label }}
+        </span>
+      </h2>
+      <small class="text-muted font-mono">DTG {{ flight.dtg }} &bull; TOT {{ flight.tot }}</small>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('manifest', fid=flight.id) }}" class="btn btn-sm btn-ops-secondary" target="_blank">
+        <i class="fas fa-print me-1"></i>Manifest
+      </a>
+      <a href="{{ url_for('edit_flight', fid=flight.id) }}" class="btn btn-sm btn-ops-secondary">
+        <i class="fas fa-pen me-1"></i>Bewerken
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-3">
+
+    <!-- ── LEFT: info + stats ──────────────────────────────────────────── -->
+    <div class="col-xl-2 col-lg-3 col-md-4">
+
+      <!-- ── DROP STATUS ─────────────────────────────────────────── -->
+      <div class="card mb-3
+        {% if flight.status == 'executed' %}border-success
+        {% elif flight.status == 'cancelled' %}border-danger
+        {% else %}border-warning
+        {% endif %}" style="border-width:2px;">
+        <div class="card-body p-2 text-center">
+
+          {% if flight.status == 'executed' %}
+            <div class="mb-2">
+              <i class="fas fa-check-circle fa-2x text-success"></i>
+            </div>
+            <div class="fw-bold text-success mb-2" style="font-size:.85rem;letter-spacing:1px;">DROP UITGEVOERD</div>
+            <div class="small text-muted mb-2">Springers tellen mee voor SAP</div>
+            <form method="post" action="{{ url_for('set_flight_status', fid=flight.id) }}"
+                  onsubmit="return confirm('Drop terug naar gepland zetten?')">
+              <input type="hidden" name="status" value="planned">
+              <button class="btn btn-sm btn-outline-secondary w-100">
+                <i class="fas fa-rotate-left me-1"></i>Terug naar gepland
+              </button>
+            </form>
+
+          {% elif flight.status == 'cancelled' %}
+            <div class="mb-2">
+              <i class="fas fa-ban fa-2x text-danger"></i>
+            </div>
+            <div class="fw-bold text-danger mb-2" style="font-size:.85rem;letter-spacing:1px;">GEANNULEERD</div>
+            <div class="small text-muted mb-2">Telt niet mee voor SAP</div>
+            <form method="post" action="{{ url_for('set_flight_status', fid=flight.id) }}"
+                  onsubmit="return confirm('Drop terug naar gepland zetten?')">
+              <input type="hidden" name="status" value="planned">
+              <button class="btn btn-sm btn-outline-secondary w-100">
+                <i class="fas fa-rotate-left me-1"></i>Terug naar gepland
+              </button>
+            </form>
+
+          {% else %}
+            <div class="mb-2">
+              <i class="fas fa-clock fa-2x text-warning"></i>
+            </div>
+            <div class="fw-bold text-warning mb-2" style="font-size:.85rem;letter-spacing:1px;">GEPLAND</div>
+            <div class="small text-muted mb-2">Drop status registreren:</div>
+            <div class="d-grid gap-2">
+              <form method="post" action="{{ url_for('set_flight_status', fid=flight.id) }}"
+                    onsubmit="return confirm('Drop registreren als UITGEVOERD?\nSpringers tellen mee voor SAP kwalificatie.')">
+                <input type="hidden" name="status" value="executed">
+                <button class="btn btn-success w-100 fw-bold">
+                  <i class="fas fa-parachute-box me-2"></i>EXECUTED
+                </button>
+              </form>
+              <form method="post" action="{{ url_for('set_flight_status', fid=flight.id) }}"
+                    onsubmit="return confirm('Drop registreren als GEANNULEERD?')">
+                <input type="hidden" name="status" value="cancelled">
+                <button class="btn btn-danger w-100 fw-bold">
+                  <i class="fas fa-ban me-2"></i>CANCELLED
+                </button>
+              </form>
+            </div>
+          {% endif %}
+
+        </div>
+      </div>
+
+      <div class="card ops-card mb-3">
+        <div class="card-header ops-card-header py-2">
+          <i class="fas fa-circle-info me-1"></i>Missie Info
+        </div>
+        <div class="card-body p-2">
+          <div class="ops-mini-row mb-1">
+            <span class="ops-mini-label">Type sprong</span>
+            <span class="badge {{ jt_badge }}" style="font-size:.6rem;">{{ jt_label }}</span>
+          </div>
+          {% for lbl, val in [
+            ('Vliegtuig', flight.aircraft),
+            ('Eenheid', flight.unit or '—'),
+            ('DZ', flight.dz_name or '—'),
+            ('Hoogte', (flight.altitude|string + ' ft') if flight.altitude else '—'),
+          ] %}
+          <div class="ops-mini-row">
+            <span class="ops-mini-label">{{ lbl }}</span>
+            <span class="ops-mini-value">{{ val }}</span>
+          </div>
+          {% endfor %}
+          {% if flight.notes %}
+          <div class="mt-2 p-2 bg-light rounded" style="font-size:.72rem;">{{ flight.notes }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card ops-card mb-3">
+        <div class="card-header ops-card-header py-2">
+          <i class="fas fa-weight-hanging me-1"></i>Lading Overzicht
+        </div>
+        <div class="card-body p-2">
+          <div class="text-center mb-2">
+            <div style="font-size:2rem;font-weight:800;color:#2d4a1e;" id="stat-count">{{ stats.count }}</div>
+            <div style="font-size:.65rem;font-weight:700;letter-spacing:1px;color:#888;">SPRINGERS</div>
+          </div>
+          <div class="progress mb-1" style="height:8px;">
+            <div class="progress-bar bg-ops" id="stat-bar"
+                 style="width:{{ (stats.count / max_jumpers * 100)|int }}%"></div>
+          </div>
+          <div style="font-size:.65rem;text-align:center;color:#888;" id="stat-cap">
+            {{ stats.count }}/{{ max_jumpers }} capaciteit
+          </div>
+          <hr class="my-2">
+          {% for s in sticks %}
+          <div class="ops-mini-row">
+            <span class="ops-mini-label">{{ s }}</span>
+            <span class="ops-mini-value" id="stat-stick-{{ s|replace('-','') }}">
+              {{ positions[s]|length }}
+            </span>
+          </div>
+          {% endfor %}
+          <hr class="my-2">
+          <div class="ops-mini-row">
+            <span class="ops-mini-label">Totaal kg</span>
+            <span class="ops-mini-value font-mono" id="stat-weight">
+              {{ '%.0f'|format(stats.total_weight) }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card ops-card">
+        <div class="card-header ops-card-header py-2">
+          <i class="fas fa-circle-half-stroke me-1"></i>Legenda
+        </div>
+        <div class="card-body p-2">
+          {% for color, border, label in [
+            ('#1a3a5c', '#0d2137', 'Sprungmeester (SM)'),
+            ('#cce5ff', '#99caff', 'Buitenste springer'),
+            ('#d4edda', '#a3d6ae', 'Binnenste springer'),
+            ('#f0f4ec', '#cdd8c2', 'Vrije positie'),
+          ] %}
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <div style="width:22px;height:16px;background:{{ color }};border:1.5px solid {{ border }};border-radius:3px;flex-shrink:0;"></div>
+            <span style="font-size:.68rem;">{{ label }}</span>
+          </div>
+          {% endfor %}
+          <div class="mt-2 pt-2 border-top" style="font-size:.65rem;color:#888;">
+            <i class="fas fa-hand-pointer me-1"></i>Klik op een positie om te bewerken
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CENTER: Aircraft Floor Plan ──────────────────────────────────── -->
+    <div class="col-xl-7 col-lg-6 col-md-8">
+      <div class="card ops-card">
+        <div class="card-header ops-card-header d-flex align-items-center justify-content-between">
+          <span><i class="fas fa-plane me-2"></i>Vliegtuig Vloerplan — {{ flight.aircraft }}</span>
+          <span class="badge bg-secondary" style="font-size:.65rem;">
+            {{ max_pos }} POS/STICK &bull; MAX {{ max_jumpers }}
+          </span>
+        </div>
+        <div class="card-body p-2">
+          <div class="aircraft-wrapper">
+            <div class="aircraft-fp" id="aircraft-fp">
+              <div class="fp-nose-label">VOOR &mdash; NEUSsectie</div>
+              <div class="fp-anchor-cable"></div>
+              <div class="fp-body-wrap">
+                <!-- Row number markers left -->
+                <div class="fp-row-markers">
+                  <div style="height:29px;"></div>
+                  {% for pos in range(max_pos, 0, -1) %}
+                  <div class="fp-row-marker">
+                    {% if pos == max_pos or pos % 5 == 0 or pos == 1 %}{{ pos }}{% endif %}
+                  </div>
+                  {% endfor %}
+                </div>
+
+                <!-- PORT sticks -->
+                <div class="fp-port">
+                  {% for stick in ['P-OB', 'P-IB'] %}
+                  <div class="fp-stick-col">
+                    <div class="fp-col-header">{{ stick }}</div>
+                    {% for pos in range(max_pos, 0, -1) %}
+                    {% set j = positions[stick].get(pos) %}
+                    <div id="seat-{{ stick }}-{{ pos }}"
+                         class="fp-seat {% if j %}{% if j.is_jumpmaster %}jm-seat{% elif stick in ['P-OB','S-OB'] %}outboard{% else %}inboard{% endif %}{% else %}empty{% endif %}"
+                         data-stick="{{ stick }}" data-pos="{{ pos }}"
+                         onclick="openSeatModal('{{ stick }}', {{ pos }})">
+                      {% if j %}
+                        <span class="seat-rank">{{ j.rank or '' }}</span>
+                        <span class="seat-name">{{ j.last_name[:9] }}</span>
+                        {% if j.is_jumpmaster %}<span class="jm-badge">SM</span>{% endif %}
+                      {% else %}
+                        <span class="seat-pos-num">{{ pos }}</span>
+                      {% endif %}
+                    </div>
+                    {% endfor %}
+                  </div>
+                  {% endfor %}
+                </div>
+
+                <!-- Center divider -->
+                <div class="fp-divider-center"></div>
+
+                <!-- STBD sticks -->
+                <div class="fp-stbd">
+                  {% for stick in ['S-IB', 'S-OB'] %}
+                  <div class="fp-stick-col">
+                    <div class="fp-col-header">{{ stick }}</div>
+                    {% for pos in range(max_pos, 0, -1) %}
+                    {% set j = positions[stick].get(pos) %}
+                    <div id="seat-{{ stick }}-{{ pos }}"
+                         class="fp-seat {% if j %}{% if j.is_jumpmaster %}jm-seat{% elif stick in ['P-OB','S-OB'] %}outboard{% else %}inboard{% endif %}{% else %}empty{% endif %}"
+                         data-stick="{{ stick }}" data-pos="{{ pos }}"
+                         onclick="openSeatModal('{{ stick }}', {{ pos }})">
+                      {% if j %}
+                        <span class="seat-rank">{{ j.rank or '' }}</span>
+                        <span class="seat-name">{{ j.last_name[:9] }}</span>
+                        {% if j.is_jumpmaster %}<span class="jm-badge">SM</span>{% endif %}
+                      {% else %}
+                        <span class="seat-pos-num">{{ pos }}</span>
+                      {% endif %}
+                    </div>
+                    {% endfor %}
+                  </div>
+                  {% endfor %}
+                </div>
+
+                <!-- Row number markers right -->
+                <div class="fp-row-markers">
+                  <div style="height:29px;"></div>
+                  {% for pos in range(max_pos, 0, -1) %}
+                  <div class="fp-row-marker" style="text-align:left;">
+                    {% if pos == max_pos or pos % 5 == 0 or pos == 1 %}{{ pos }}{% endif %}
+                  </div>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class="fp-anchor-cable"></div>
+              <div class="fp-door-row">
+                <div class="fp-door">&#8592; POORTDEUR</div>
+                {% if has_ramp %}
+                <div class="fp-door ramp">&#8595; LAADKLEP</div>
+                {% else %}
+                <div style="font-size:.6rem;color:#888;font-weight:600;">DEUREN</div>
+                {% endif %}
+                <div class="fp-door">STUURBOORD &#8594;</div>
+              </div>
+              <div class="fp-ramp-label">ACHTER &mdash; LAADKLEP</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RIGHT: Roster ────────────────────────────────────────────────── -->
+    <div class="col-xl-3 col-lg-3 col-12">
+      <div class="card ops-card">
+        <div class="card-header ops-card-header py-2">
+          <i class="fas fa-users me-1"></i>Springerslijst
+        </div>
+        <div class="card-body p-0">
+          <div id="roster-list">
+            {% for stick in sticks %}
+            <div class="roster-stick-block">
+              <div class="roster-stick-header">
+                {{ stick }}
+                <span class="ms-auto" id="roster-count-{{ stick|replace('-','') }}">
+                  {{ positions[stick]|length }}/{{ max_pos }}
+                </span>
+              </div>
+              {% set jumpers = positions[stick].values()|list|sort(attribute='position', reverse=True) %}
+              {% if jumpers %}
+                {% for j in jumpers %}
+                <div class="roster-row" id="roster-{{ stick }}-{{ j.position }}">
+                  <span class="roster-pos">{{ j.position }}</span>
+                  <span class="roster-rank">{{ j.rank or '' }}</span>
+                  <span class="roster-name">{{ j.last_name }}{% if j.first_name %}, {{ j.first_name[:1] }}.{% endif %}</span>
+                  {% if j.is_jumpmaster %}<span class="badge bg-warning text-dark ms-1" style="font-size:.5rem;">SM</span>{% endif %}
+                  <button class="btn-roster-del ms-auto"
+                          onclick="quickDelete('{{ stick }}', {{ j.position }})" title="Verwijder">×</button>
+                </div>
+                {% endfor %}
+              {% else %}
+              <div class="roster-empty" id="roster-empty-{{ stick|replace('-','') }}">
+                Geen springers toegewezen
+              </div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Seat Modal ──────────────────────────────────────────────────────────── -->
+<div class="modal fade" id="seatModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:480px;">
+    <div class="modal-content ops-modal">
+      <div class="modal-header ops-modal-header">
+        <h5 class="modal-title fw-bold">
+          <i class="fas fa-user-plus me-2"></i>Positie Toewijzen
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-3">
+
+        <!-- Position badges -->
+        <div class="row g-2 mb-3">
+          <div class="col-4">
+            <div class="ops-info-block text-center">
+              <div class="ops-label">STICK</div>
+              <div class="ops-value font-mono" id="modal-stick-display">—</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="ops-info-block text-center">
+              <div class="ops-label">POSITIE</div>
+              <div class="ops-value font-mono" id="modal-pos-display">—</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="ops-info-block text-center">
+              <div class="ops-label">ZIJDE</div>
+              <div class="ops-value" id="modal-side-display">—</div>
+            </div>
+          </div>
+        </div>
+
+        <input type="hidden" id="modal-stick">
+        <input type="hidden" id="modal-pos">
+        <input type="hidden" id="modal-personnel-id">
+
+        <!-- ── Personnel search ────────────────────── -->
+        <div class="mb-3 p-2 rounded" style="background:#f0f4ec;border:1.5px solid #c5d5aa;position:relative;">
+          <div class="ops-label mb-1"><i class="fas fa-search me-1"></i>Zoeken in personeelslijst</div>
+          <div class="input-group input-group-sm">
+            <input type="text" id="modal-search" class="form-control ops-input"
+                   placeholder="Stamnummer of naam…" autocomplete="off">
+            <button class="btn btn-ops-secondary btn-sm" type="button" onclick="triggerSearch()">
+              <i class="fas fa-search"></i>
+            </button>
+            <a href="{{ url_for('personnel_new') }}" target="_blank"
+               class="btn btn-ops-secondary btn-sm" title="Nieuw personeelslid aanmaken">
+              <i class="fas fa-user-plus"></i>
+            </a>
+          </div>
+          <div id="personnel-dropdown" class="personnel-dropdown d-none"></div>
+        </div>
+
+        <!-- ── Form fields ─────────────────────────── -->
+        <div class="row g-2">
+          <div class="col-4">
+            <label class="form-label ops-label-form mb-1">Rang</label>
+            <select id="modal-rank" class="form-select ops-input form-select-sm">
+              <option value="">—</option>
+              {% for r in ranks %}
+              <option value="{{ r }}">{{ r }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-8">
+            <label class="form-label ops-label-form mb-1">Naam <span class="text-danger">*</span></label>
+            <input type="text" id="modal-last-name" class="form-control ops-input form-control-sm"
+                   placeholder="JANSSEN" style="text-transform:uppercase;">
+          </div>
+          <div class="col-7">
+            <label class="form-label ops-label-form mb-1">Voornaam</label>
+            <input type="text" id="modal-first-name" class="form-control ops-input form-control-sm"
+                   placeholder="Jan">
+          </div>
+          <div class="col-5">
+            <label class="form-label ops-label-form mb-1">Stamnummer</label>
+            <input type="text" id="modal-svc-num" class="form-control ops-input form-control-sm font-mono"
+                   placeholder="90-123456">
+          </div>
+
+          <!-- with_equipment toggle -->
+          <div class="col-12">
+            <div class="form-check form-switch mt-1">
+              <input class="form-check-input" type="checkbox" id="modal-with-equip"
+                     onchange="updateLiveWeight()" checked>
+              <label class="form-check-label" for="modal-with-equip" style="font-size:.82rem;">
+                <i class="fas fa-person-military-rifle me-1 text-warning"></i>
+                Springt <strong>met uitrusting</strong> (ransel / wapen / helm)
+              </label>
+            </div>
+          </div>
+
+          <div class="col-5">
+            <label class="form-label ops-label-form mb-1">Lichaamsgewicht (kg)</label>
+            <input type="number" id="modal-body-wt" class="form-control ops-input form-control-sm"
+                   placeholder="80" min="40" max="200" step="0.1"
+                   oninput="updateLiveWeight()">
+          </div>
+          <div class="col-5">
+            <label class="form-label ops-label-form mb-1">Uitrustingsgewicht (kg)</label>
+            <input type="number" id="modal-equip-wt" class="form-control ops-input form-control-sm"
+                   placeholder="35" min="0" max="150" step="0.1"
+                   oninput="updateLiveWeight()">
+          </div>
+          <div class="col-2 d-flex flex-column justify-content-end">
+            <div class="text-center p-1 rounded"
+                 style="background:#e8f5d0;border:1.5px solid #a3d6ae;font-size:.7rem;">
+              <div style="color:#888;font-size:.55rem;font-weight:700;letter-spacing:1px;">TOT</div>
+              <div id="modal-total-wt" class="fw-bold font-mono" style="color:#2d4a1e;">—</div>
+            </div>
+          </div>
+
+          <!-- SM checkbox -->
+          <div class="col-12">
+            <div class="form-check mt-1">
+              <input class="form-check-input" type="checkbox" id="modal-jm">
+              <label class="form-check-label fw-bold" for="modal-jm">
+                <i class="fas fa-star me-1 text-warning"></i>Sprungmeester (SM)
+              </label>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label ops-label-form mb-1">Opmerkingen</label>
+            <input type="text" id="modal-notes" class="form-control ops-input form-control-sm"
+                   placeholder="Chalk leider, speciale uitrusting…">
+          </div>
+        </div>
+
+        <div id="modal-error" class="alert alert-danger py-1 mt-2 d-none" style="font-size:.8rem;"></div>
+      </div>
+      <div class="modal-footer ops-modal-footer">
+        <button type="button" id="btn-modal-delete" class="btn btn-danger me-auto d-none"
+                onclick="deleteSeat()">
+          <i class="fas fa-user-minus me-1"></i>Verwijder
+        </button>
+        <button type="button" class="btn btn-ops-secondary" data-bs-dismiss="modal">Annuleer</button>
+        <button type="button" id="btn-modal-save" class="btn btn-ops-primary" onclick="saveSeat()">
+          <i class="fas fa-save me-1"></i>Opslaan
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.personnel-dropdown {
+  position: absolute; z-index: 1050;
+  background: #fff; border: 2px solid #2d4a1e;
+  border-radius: 4px; width: calc(100% - 16px);
+  max-height: 180px; overflow-y: auto;
+  top: calc(100% - 4px); left: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.2);
+}
+.p-res-item {
+  padding: 6px 10px; cursor: pointer; font-size: .76rem;
+  border-bottom: 1px solid #eef2e8;
+  display: flex; align-items: center; gap: 8px;
+}
+.p-res-item:hover { background: #d8ecc0; }
+.p-res-item:last-child { border-bottom: none; }
+.p-res-svc  { font-family: monospace; font-weight: 700; color: #2d4a1e; min-width: 80px; }
+.p-res-rank { color: #888; min-width: 44px; font-size: .7rem; }
+.p-res-name { font-weight: 600; flex: 1; }
+.p-res-wt   { color: #aaa; font-size: .7rem; white-space: nowrap; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/aircraft.js') }}"></script>
+<script>
+const FLIGHT_ID   = {{ flight.id }};
+const MAX_POS     = {{ max_pos }};
+const MAX_JUMPERS = {{ max_jumpers }};
+let seatData = {{ positions_json|safe }};
+initAircraft(FLIGHT_ID, seatData, MAX_POS, MAX_JUMPERS);
+</script>
+{% endblock %}

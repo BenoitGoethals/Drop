@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% block title %}{% if flight %}Missie Bewerken{% else %}Nieuwe Missie{% endif %} — AirDrop OPS{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:700px">
+  <div class="d-flex align-items-center mb-4">
+    <a href="{{ url_for('index') }}" class="btn btn-sm btn-ops-secondary me-3">
+      <i class="fas fa-arrow-left"></i>
+    </a>
+    <div>
+      <h2 class="ops-page-title mb-0">
+        <i class="fas fa-{% if flight %}pen{% else %}plus{% endif %} me-2"></i>
+        {% if flight %}Missie Bewerken{% else %}Nieuwe Missie{% endif %}
+      </h2>
+    </div>
+  </div>
+
+  <div class="card ops-card">
+    <div class="card-header ops-card-header">
+      <i class="fas fa-helicopter me-2"></i>Missieparameters
+    </div>
+    <div class="card-body p-4">
+      <form method="post">
+
+        <!-- Mission Name -->
+        <div class="mb-3">
+          <label class="form-label ops-label-form">Missienaam / Roepnaam <span class="text-danger">*</span></label>
+          <input type="text" name="mission_name" class="form-control ops-input"
+                 placeholder="bijv. AREND STOOT 01"
+                 value="{{ flight.mission_name if flight else '' }}" required>
+        </div>
+
+        <div class="row">
+          <!-- DTG -->
+          <div class="col-md-6 mb-3">
+            <label class="form-label ops-label-form">
+              DTG (Date-Time Group) <span class="text-danger">*</span>
+              <span class="ops-hint" data-bs-toggle="tooltip"
+                    title="Format: DDHHMMZMONYY — e.g. 291400ZAPR26">
+                <i class="fas fa-circle-info ms-1"></i>
+              </span>
+            </label>
+            <div class="input-group">
+              <span class="input-group-text ops-input-addon font-mono">DTG</span>
+              <input type="text" name="dtg" class="form-control ops-input font-mono"
+                     placeholder="291400ZAPR26"
+                     pattern="[0-9]{6}[A-Z][A-Z]{3}[0-9]{2}"
+                     title="Format: DDHHMMZMONYY"
+                     value="{{ flight.dtg if flight else '' }}" required>
+              <button type="button" class="btn btn-ops-secondary" id="btn-dtg-now"
+                      title="Fill with current DTG">
+                <i class="fas fa-clock"></i>
+              </button>
+            </div>
+            <div class="form-text">DD HH MM Z MON YY — e.g. 291400ZAPR26</div>
+          </div>
+
+          <!-- TOT -->
+          <div class="col-md-6 mb-3">
+            <label class="form-label ops-label-form">
+              TOT (Time Over Target) <span class="text-danger">*</span>
+            </label>
+            <div class="input-group">
+              <span class="input-group-text ops-input-addon font-mono">TOT</span>
+              <input type="text" name="tot" class="form-control ops-input font-mono"
+                     placeholder="291500ZAPR26"
+                     value="{{ flight.tot if flight else '' }}" required>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <!-- Aircraft -->
+          <div class="col-md-4 mb-3">
+            <label class="form-label ops-label-form">Vliegtuig</label>
+            <select name="aircraft" class="form-select ops-input">
+              {% for ac in aircraft_types %}
+              <option value="{{ ac }}"
+                {% if flight and flight.aircraft == ac %}selected
+                {% elif not flight and ac == 'A-400M' %}selected
+                {% endif %}>{{ ac }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Altitude -->
+          <div class="col-md-4 mb-3">
+            <label class="form-label ops-label-form">Hoogte (ft AGL)</label>
+            <input type="number" name="altitude" class="form-control ops-input"
+                   placeholder="800" min="400" max="25000"
+                   value="{{ flight.altitude if flight else '' }}">
+          </div>
+
+          <!-- Unit -->
+          <div class="col-md-4 mb-3">
+            <label class="form-label ops-label-form">Eenheid</label>
+            <input type="text" name="unit" class="form-control ops-input"
+                   placeholder="bijv. 2 Para Bn"
+                   value="{{ flight.unit if flight else '' }}">
+          </div>
+        </div>
+
+        <!-- Jump type -->
+        <div class="mb-3">
+          <label class="form-label ops-label-form">Type Sprong <span class="text-danger">*</span></label>
+          <select name="jump_type" class="form-select ops-input">
+            {% for code, label, badge in jump_types %}
+            <option value="{{ code }}"
+              {% if flight and flight.jump_type == code %}selected
+              {% elif not flight and code == 'DAG_TRAINING' %}selected
+              {% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- DZ -->
+        <div class="mb-3">
+          <label class="form-label ops-label-form">Droppingszone (DZ)</label>
+          <input type="text" name="dz_name" class="form-control ops-input"
+                 placeholder="bijv. DZ Florennes, DZ Spa"
+                 value="{{ flight.dz_name if flight else '' }}">
+        </div>
+
+        <!-- Notes -->
+        <div class="mb-4">
+          <label class="form-label ops-label-form">Opmerkingen / Speciale Instructies</label>
+          <textarea name="notes" class="form-control ops-input" rows="3"
+                    placeholder="Weersomstandigheden, alternatieve DZ, speciale uitrusting...">{{ flight.notes if flight else '' }}</textarea>
+        </div>
+
+        <!-- Actions -->
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-ops-primary px-4">
+            <i class="fas fa-save me-2"></i>
+            {% if flight %}Bijwerken{% else %}Aanmaken{% endif %}
+          </button>
+          <a href="{{ url_for('index') }}" class="btn btn-ops-secondary">Annuleer</a>
+          {% if flight %}
+          <a href="{{ url_for('flight_detail', fid=flight.id) }}" class="btn btn-ops-secondary ms-auto">
+            <i class="fas fa-map me-2"></i>Laadplan
+          </a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Auto-fill DTG button
+document.getElementById('btn-dtg-now').addEventListener('click', () => {
+  const now = new Date();
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  const pad = n => String(n).padStart(2, '0');
+  const dtg = `${pad(now.getUTCDate())}${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}Z${months[now.getUTCMonth()]}${String(now.getUTCFullYear()).slice(-2)}`;
+  document.querySelector('[name=dtg]').value = dtg;
+});
+
+// Bootstrap tooltips
+document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+  new bootstrap.Tooltip(el);
+});
+</script>
+{% endblock %}
