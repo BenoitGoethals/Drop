@@ -20,7 +20,7 @@
 <!-- ── Navbar ─────────────────────────────────────────────────────────────── -->
 <nav class="navbar navbar-expand-lg navbar-dark ops-navbar">
   <div class="container-fluid">
-    <a class="navbar-brand fw-bold" href="{{ url_for('index') }}">
+    <a class="navbar-brand fw-bold" href="{{ url_for('flights.index') }}">
       <i class="fas fa-parachute-box me-2"></i>AIRDROP OPS
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
@@ -30,19 +30,19 @@
       <ul class="navbar-nav me-auto">
         <li class="nav-item">
           <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}"
-             href="{{ url_for('index') }}"><i class="fas fa-list me-1"></i>Missies</a>
+             href="{{ url_for('flights.index') }}"><i class="fas fa-list me-1"></i>Missies</a>
         </li>
         <li class="nav-item">
           <a class="nav-link {% if request.endpoint == 'new_flight' %}active{% endif %}"
-             href="{{ url_for('new_flight') }}"><i class="fas fa-plus me-1"></i>Nieuwe Missie</a>
+             href="{{ url_for('flights.new_flight') }}"><i class="fas fa-plus me-1"></i>Nieuwe Missie</a>
         </li>
         <li class="nav-item">
           <a class="nav-link {% if request.endpoint in ['personnel_list','personnel_new','personnel_edit','personnel_detail'] %}active{% endif %}"
-             href="{{ url_for('personnel_list') }}"><i class="fas fa-id-card me-1"></i>Personeel</a>
+             href="{{ url_for('personnel.personnel_list') }}"><i class="fas fa-id-card me-1"></i>Personeel</a>
         </li>
         <li class="nav-item">
           <a class="nav-link {% if request.endpoint == 'sap_overview' %}active{% endif %}"
-             href="{{ url_for('sap_overview') }}"><i class="fas fa-star me-1"></i>SAP Kwalificatie</a>
+             href="{{ url_for('sap.sap_overview') }}"><i class="fas fa-star me-1"></i>SAP Kwalificatie</a>
         </li>
       </ul>
       <span class="navbar-text ops-nav-text">

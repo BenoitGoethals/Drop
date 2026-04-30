@@ -12,10 +12,10 @@
       <small class="text-muted">Springers — zoekveld voor toewijzing aan laadplan</small>
     </div>
     <div class="d-flex gap-2">
-      <a href="{{ url_for('sap_overview') }}" class="btn btn-ops-secondary">
+      <a href="{{ url_for('sap.sap_overview') }}" class="btn btn-ops-secondary">
         <i class="fas fa-star me-2"></i>SAP Overzicht
       </a>
-      <a href="{{ url_for('personnel_new') }}" class="btn btn-ops-primary">
+      <a href="{{ url_for('personnel.personnel_new') }}" class="btn btn-ops-primary">
         <i class="fas fa-user-plus me-2"></i>Nieuw Personeelslid
       </a>
     </div>
@@ -29,7 +29,7 @@
              placeholder="Zoeken op stamnummer, naam…" value="{{ q }}">
       <button type="submit" class="btn btn-ops-primary">Zoeken</button>
       {% if q %}
-      <a href="{{ url_for('personnel_list') }}" class="btn btn-ops-secondary">×</a>
+      <a href="{{ url_for('personnel.personnel_list') }}" class="btn btn-ops-secondary">×</a>
       {% endif %}
     </div>
   </form>
@@ -81,7 +81,7 @@
               <td class="px-3 font-mono fw-bold">{{ p.service_number }}</td>
               <td><span class="badge bg-secondary">{{ p.rank or '—' }}</span></td>
               <td class="fw-bold">
-                <a href="{{ url_for('personnel_detail', pid=p.id) }}" class="text-decoration-none text-dark">
+                <a href="{{ url_for('personnel.personnel_detail', pid=p.id) }}" class="text-decoration-none text-dark">
                   {{ p.last_name }}
                 </a>
               </td>
@@ -117,15 +117,15 @@
                 {% endif %}
               </td>
               <td class="text-end pe-3">
-                <a href="{{ url_for('personnel_detail', pid=p.id) }}"
+                <a href="{{ url_for('personnel.personnel_detail', pid=p.id) }}"
                    class="btn btn-xs btn-ops-primary me-1" title="Sprong historiek">
                   <i class="fas fa-list"></i>
                 </a>
-                <a href="{{ url_for('personnel_edit', pid=p.id) }}"
+                <a href="{{ url_for('personnel.personnel_edit', pid=p.id) }}"
                    class="btn btn-xs btn-ops-secondary me-1" title="Bewerken">
                   <i class="fas fa-pen"></i>
                 </a>
-                <form method="post" action="{{ url_for('personnel_delete', pid=p.id) }}"
+                <form method="post" action="{{ url_for('personnel.personnel_delete', pid=p.id) }}"
                       class="d-inline"
                       onsubmit="return confirm('{{ p.rank or '' }} {{ p.last_name }} verwijderen?')">
                   <button class="btn btn-xs btn-danger" title="Verwijderen">
@@ -149,7 +149,7 @@
     {% else %}
     <h4 class="text-muted">Nog geen personeelsleden</h4>
     <p class="text-muted">Voeg springers toe zodat u ze snel kunt toewijzen via het laadplan.</p>
-    <a href="{{ url_for('personnel_new') }}" class="btn btn-ops-primary mt-2">
+    <a href="{{ url_for('personnel.personnel_new') }}" class="btn btn-ops-primary mt-2">
       <i class="fas fa-user-plus me-2"></i>Personeelslid Toevoegen
     </a>
     {% endif %}

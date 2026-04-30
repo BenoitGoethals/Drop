@@ -6,7 +6,7 @@
 
   <!-- Header -->
   <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
-    <a href="{{ url_for('personnel_list') }}" class="btn btn-sm btn-ops-secondary">
+    <a href="{{ url_for('personnel.personnel_list') }}" class="btn btn-sm btn-ops-secondary">
       <i class="fas fa-arrow-left"></i>
     </a>
     <div class="flex-fill">
@@ -19,7 +19,7 @@
         {% if person.unit %}&bull; {{ person.unit }}{% endif %}
       </small>
     </div>
-    <a href="{{ url_for('personnel_edit', pid=person.id) }}" class="btn btn-sm btn-ops-secondary">
+    <a href="{{ url_for('personnel.personnel_edit', pid=person.id) }}" class="btn btn-sm btn-ops-secondary">
       <i class="fas fa-pen me-1"></i>Bewerken
     </a>
   </div>
@@ -210,7 +210,7 @@
             <tr>
               <td class="px-3 font-mono">{{ j.dtg }}</td>
               <td>
-                <a href="{{ url_for('flight_detail', fid=j.flight_id) }}"
+                <a href="{{ url_for('flights.flight_detail', fid=j.flight_id) }}"
                    class="text-decoration-none fw-bold">{{ j.mission_name }}</a>
               </td>
               <td>
